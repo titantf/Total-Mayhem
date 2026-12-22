@@ -16,7 +16,7 @@ public void OnPluginStart()
 	HookEvent("player_spawn", Event_PlayerSpawn);
 }
 
-public Action Event_PlayerSpawn(Handle hEvent, const char[] sName, bool bDontBroadcast)
+public void Event_PlayerSpawn(Handle hEvent, const char[] sName, bool bDontBroadcast)
 {
 	int iClient = GetClientOfUserId(GetEventInt(hEvent, "userid"));
 	
