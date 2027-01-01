@@ -14,11 +14,25 @@ public Plugin myinfo =
 public void OnPluginStart()
 {
 	HookEvent("player_spawn", Event_PlayerSpawn);
+	HookEvent("post_inventory_application", Event_Inventory);
+}
+
+// A weapon from a resupply locker comes without a new spawn.
+public void Event_Inventory(Handle hEvent, const char[] sName, bool bDontBroadcast)
+{
+	int iClient = GetClientOfUserId(GetEventInt(hEvent, "userid"));
+	
+	if (iClient > 0 && IsPlayerAlive(iClient))
+		BoostWeapons(iClient);
 }
 
 public void Event_PlayerSpawn(Handle hEvent, const char[] sName, bool bDontBroadcast)
 {
 	int iClient = GetClientOfUserId(GetEventInt(hEvent, "userid"));
+	
+	// The game also sends this event for a player who has no class yet
+	if (iClient == 0 || TF2_GetPlayerClass(iClient) == TFClass_Unknown)
+		return;
 	
 	float flHealth; float flSpeed; float flTargetSpeed;
 	
@@ -39,6 +53,12 @@ public void Event_PlayerSpawn(Handle hEvent, const char[] sName, bool bDontBroad
 	TF2Attrib_RemoveByName(iClient, "max health additive bonus");
 	TF2Attrib_SetByName(iClient, "max health additive bonus", flHealth);
 	
+	BoostWeapons(iClient);
+	TF2_RegeneratePlayer(iClient);
+}
+
+void BoostWeapons(int iClient)
+{
 	for (int iSlot = 0; iSlot < 5; iSlot++)
 	{ 
 		int iWeapon = GetPlayerWeaponSlot(iClient, iSlot);
@@ -52,6 +72,4 @@ public void Event_PlayerSpawn(Handle hEvent, const char[] sName, bool bDontBroad
 			TF2Attrib_SetByName(iWeapon, "mod see enemy health", 1.0);
 		}
 	}
-	
-	TF2_RegeneratePlayer(iClient);
 }
