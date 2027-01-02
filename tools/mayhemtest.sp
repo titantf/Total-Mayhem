@@ -23,7 +23,7 @@ static const int g_iStock[][] = { { 0, 0, 0, 0 }, { 6, 32, 12, 36 }, { -1, 25, 2
 
 static bool g_bTested, g_bLive;
 static int g_iWait, g_iStep, g_iBot, g_iButtons, g_iKills, g_iWithout;
-static float g_fPlace[3], g_fBuilt;
+static float g_fPlace[3], g_fBuilt, g_fStockBuild;
 
 public void OnPluginStart()
 {
@@ -168,7 +168,7 @@ static void CheckClass(TFClassType kind, const char[] when)
 			int stockClip = g_iStock[kind][slot * 2], stockAmmo = g_iStock[kind][slot * 2 + 1];
 			good = good && (stockClip < 0 || clip == stockClip * 2) && (stockAmmo < 0 || ammo == stockAmmo * 2);
 		}
-		Check(name, good, "clip %d, carries %d, shots x%.2f, reload x%.2f", clip, ammo, Value("mult_postfiredelay", weapon), Value("mult_reload_time", weapon));
+		Check(name, good, "clip %d (size x%.2f), carries %d, shots x%.2f, reload x%.2f", clip, Value("mult_clipsize", weapon), ammo, Value("mult_postfiredelay", weapon), Value("mult_reload_time", weapon));
 	}
 }
 
@@ -239,7 +239,7 @@ static float Step(int step)
 			Check("rockets loaded in 2.5 seconds", rockets >= 5, "%d, without the plugin 2", rockets);
 			g_iButtons = 0;
 			TF2_RemoveCondition(g_iBot, TFCond_SpeedBuffAlly);
-			return 0.3;
+			return 0.7;
 		}
 		case 6:
 		{
@@ -315,9 +315,13 @@ static float Step(int step)
 			float built = sentry == -1 ? -1.0 : (GetEntPropFloat(sentry, Prop_Send, "m_flPercentageConstructed") - g_fBuilt) * 50.0;
 			LogMessage("Info: with %s a sentry gun is %.1f%% built per second, up to %d health, metal %d", stats[kind], built,
 				sentry == -1 ? 0 : GetEntProp(sentry, Prop_Send, "m_iMaxHealth"), GetEntProp(g_iBot, Prop_Send, "m_iAmmo", _, 3));
+			if (kind == 0)
+			{
+				g_fStockBuild = built;
+			}
 			if (kind == 3)
 			{
-				Check("sentry gun", built > 15.0 && built < 23.0, "%.1f%% per second, without the plugin 9.5", built);
+				Check("sentry gun", built > g_fStockBuild * 1.8 && built < g_fStockBuild * 2.3, "%.1f%% per second, without the plugin %.1f", built, g_fStockBuild);
 			}
 			if (sentry != -1)
 			{

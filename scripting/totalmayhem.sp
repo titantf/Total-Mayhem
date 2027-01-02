@@ -159,6 +159,7 @@ public void OnPluginStart()
 	}
 
 	HookEvent("player_spawn", Event_PlayerSpawn);
+	CreateTimer(0.5, Timer_SpeedBoost, _, TIMER_REPEAT);
 	for (int client = 1; client <= MaxClients; client++)
 	{
 		if (IsClientInGame(client))
@@ -252,6 +253,7 @@ public void Event_PlayerSpawn(Event event, const char[] name, bool dontBroadcast
 void Boost(int client)
 {
 	TFClassType kind = TF2_GetPlayerClass(client);
+	float healthBefore = Given(client, ATTRIBUTE_HEALTH, 0.0);		// From the class of their last life
 	for (int i = 0; i < sizeof(g_Stats); i++)
 	{
 		float multiplier = Multiplier(g_Stats[i].value);
@@ -261,12 +263,18 @@ void Boost(int client)
 		}
 		SetAttribute(client, g_Stats[i].attribute, g_Stats[i].time ? 1.0 / multiplier : multiplier, 1.0);
 	}
-	SetAttribute(client, ATTRIBUTE_HEALTH, ClassHealth(kind) - g_fClassHealth[kind], 0.0);
+	float healthNow = ClassHealth(kind) - g_fClassHealth[kind];
+	SetAttribute(client, ATTRIBUTE_HEALTH, healthNow, 0.0);
 	SetAttribute(client, ATTRIBUTE_MOVE_SPEED, 1.0 + g_hMoveSpeed.FloatValue / g_fClassSpeed[kind], 1.0);
 	SetAttribute(client, ATTRIBUTE_AMMO_REGEN, g_hAmmoRegen.FloatValue, 0.0);
 	SetAttribute(client, ATTRIBUTE_SEE_HEALTH, g_hSeeHealth.FloatValue, 0.0);
 	BoostStickies(client, GetPlayerWeaponSlot(client, TFWeaponSlot_Secondary));
 
+	ForgetWeapons(client);
+	if (healthBefore > healthNow)
+	{
+		SetEntityHealth(client, GetClientHealth(client) - RoundFloat(healthBefore - healthNow));
+	}
 	TF2_RegeneratePlayer(client);		// Fills the health, the clips and the ammo to the new limits
 	SpeedBoost(client);
 }
@@ -285,6 +293,7 @@ void Restore(int client)
 	TF2Attrib_RemoveByDefIndex(client, ATTRIBUTE_MOVE_SPEED);
 	TF2Attrib_RemoveByDefIndex(client, ATTRIBUTE_AMMO_REGEN);
 	TF2Attrib_RemoveByDefIndex(client, ATTRIBUTE_SEE_HEALTH);
+	ForgetWeapons(client);
 	if (!IsPlayerAlive(client) || TF2_GetPlayerClass(client) == TFClass_Unknown)
 	{
 		return;
@@ -318,11 +327,27 @@ void Restore(int client)
 	}
 }
 
-/** What this plugin gave a player. 1 without it. */
-float Given(int client, int attribute)
+/** What this plugin gave a player, or the normal value without it. */
+float Given(int client, int attribute, float normal = 1.0)
 {
 	Address given = TF2Attrib_GetByDefIndex(client, attribute);
-	return given == Address_Null ? 1.0 : TF2Attrib_GetValue(given);
+	return given == Address_Null ? normal : TF2Attrib_GetValue(given);
+}
+
+/**
+ * A weapon remembers every stat it once worked out, such as its clip from before it had an owner, and a change on the
+ * player does not reach that memory.
+ */
+void ForgetWeapons(int client)
+{
+	for (int i = GetEntPropArraySize(client, Prop_Send, "m_hMyWeapons") - 1; i >= 0; i--)
+	{
+		int weapon = GetEntPropEnt(client, Prop_Send, "m_hMyWeapons", i);
+		if (weapon != -1)
+		{
+			TF2Attrib_ClearCache(weapon);
+		}
+	}
 }
 
 /** How many times better a value is: its own setting, or else the factor. */
@@ -373,6 +398,7 @@ public void Hook_WeaponEquipPost(int client, int weapon)
 {
 	if (g_bActive && weapon != -1 && IsPlayerAlive(client))
 	{
+		TF2Attrib_ClearCache(weapon);
 		BoostStickies(client, weapon);
 	}
 }
@@ -421,21 +447,17 @@ void SpeedBoost(int client)
 	}
 }
 
-public void TF2_OnConditionRemoved(int client, TFCond condition)
+/** Other things in the game take the speed boost away, such as the end of a Disciplinary Action's. */
+public Action Timer_SpeedBoost(Handle timer)
 {
-	if (g_bActive && condition == TFCond_SpeedBuffAlly && g_hSpeedBoost.BoolValue)
+	for (int client = 1; g_bActive && client <= MaxClients; client++)
 	{
-		RequestFrame(Frame_SpeedBoost, GetClientUserId(client));		// The game is still busy with taking it away
+		if (IsClientInGame(client) && IsPlayerAlive(client) && !TF2_IsPlayerInCondition(client, TFCond_SpeedBuffAlly))
+		{
+			SpeedBoost(client);
+		}
 	}
-}
-
-void Frame_SpeedBoost(int userid)
-{
-	int client = GetClientOfUserId(userid);
-	if (g_bActive && client && IsClientInGame(client) && IsPlayerAlive(client) && !TF2_IsPlayerInCondition(client, TFCond_SpeedBuffAlly))
-	{
-		SpeedBoost(client);
-	}
+	return Plugin_Continue;
 }
 
 // -------------------------------------------------------------------- What somebody has now
@@ -482,10 +504,10 @@ public Action Command_Show(int client, int args)
 			FormatEx(stickies, sizeof(stickies), ", %d stickies", TF2Attrib_HookValueInt(8, "add_max_pipebombs", weapon));
 		}
 		int type = GetEntProp(weapon, Prop_Send, "m_iPrimaryAmmoType");
-		ReplyToCommand(client, "  %s (item %d): clip %d, carries %d, time between shots x%.2f, reload time x%.2f%s", classname,
+		ReplyToCommand(client, "  %s (item %d): clip %d, carries %d, clip size x%.2f, time between shots x%.2f, reload time x%.2f%s", classname,
 			GetEntProp(weapon, Prop_Send, "m_iItemDefinitionIndex"), GetEntProp(weapon, Prop_Send, "m_iClip1"),
 			type > 0 ? GetEntProp(target, Prop_Send, "m_iAmmo", _, type) : 0,
-			TF2Attrib_HookValueFloat(1.0, "mult_postfiredelay", weapon), TF2Attrib_HookValueFloat(1.0, "mult_reload_time", weapon), stickies);
+			TF2Attrib_HookValueFloat(1.0, "mult_clipsize", weapon), TF2Attrib_HookValueFloat(1.0, "mult_postfiredelay", weapon), TF2Attrib_HookValueFloat(1.0, "mult_reload_time", weapon), stickies);
 	}
 	return Plugin_Handled;
 }
