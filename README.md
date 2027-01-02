@@ -97,6 +97,7 @@ Compile `scripting/totalmayhem.sp` with `spcomp` from SourceMod 1.12. Every push
 - **Total Mayhem** by myst for [titan.tf](https://titan.tf).
 - [TF2 Attributes](https://github.com/FlaminSarge/tf2attributes) by FlaminSarge and its contributors, which the plugin needs. Its include file is in this repo so that it builds.
 - Team Fortress 2 belongs to Valve. None of its files are in this repo.
+- Everybody who helped is in [CONTRIBUTORS.md](CONTRIBUTORS.md).
 
 ## Licence
 
