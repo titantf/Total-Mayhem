@@ -309,11 +309,11 @@ static float Step(int step)
 		}
 		case 13, 16, 19, 22:
 		{
-			static const char with[][] = { "nothing", "Construction rate increased", "build rate bonus", "the plugin" };
+			static const char stats[][] = { "nothing", "Construction rate increased", "build rate bonus", "the plugin" };
 			int kind = (step - 31) / 3;
 			int sentry = Building("obj_sentrygun");
 			float built = sentry == -1 ? -1.0 : (GetEntPropFloat(sentry, Prop_Send, "m_flPercentageConstructed") - g_fBuilt) * 50.0;
-			LogMessage("Info: with %s a sentry gun is %.1f%% built per second, up to %d health, metal %d", with[kind], built,
+			LogMessage("Info: with %s a sentry gun is %.1f%% built per second, up to %d health, metal %d", stats[kind], built,
 				sentry == -1 ? 0 : GetEntProp(sentry, Prop_Send, "m_iMaxHealth"), GetEntProp(g_iBot, Prop_Send, "m_iAmmo", _, 3));
 			if (kind == 3)
 			{
