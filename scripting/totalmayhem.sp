@@ -88,8 +88,7 @@ static const Stat g_Stats[] =
 	{ Value_Cloak, 35, false },				// mult cloak meter regen rate
 	{ Value_SpinUp, 87, true },				// minigun spinup time decreased
 	{ Value_SentryFireRate, 343, true },	// engy sentry fire rate increased
-	{ Value_Build, 92, false },				// Construction rate increased: hits of the wrench
-	{ Value_Build, 321, true },				// build rate bonus
+	{ Value_Build, 321, true },				// build rate bonus. With 92 for the wrench on top it would be 2.6 times, not 2
 	{ Value_BuildingHealth, 286, false }	// engy building health bonus
 };
 
