@@ -1,0 +1,56 @@
+# Tests the plugin with bots on a real TF2 server and keeps the log. The runner is the server: no players, gone when the
+# job ends. build.yml runs the load and the checks before a release. Run it by hand for a whole round and a map change too.
+name: Live test
+
+on:
+  workflow_call:
+    inputs:
+      round:
+        description: Play a round and change the map after the checks
+        type: boolean
+        default: false
+  workflow_dispatch:
+    inputs:
+      map:
+        description: Map for the checks and the round, without .bsp. Bots need a navigation mesh
+        default: koth_harvest_final
+      next:
+        description: Map to change to after the round
+        default: koth_viaduct
+      bots:
+        description: How many bots
+        default: "16"
+      speed:
+        description: How many times faster than real time the round goes (1 to 4)
+        default: "3"
+      round:
+        description: Play a round and change the map after the checks
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+jobs:
+  play:
+    name: TF2 server
+    runs-on: ubuntu-22.04 # it still has the 32-bit packages the server needs
+    timeout-minutes: ${{ inputs.round && 60 || 15 }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Play
+        env:
+          MAP: ${{ inputs.map || 'koth_harvest_final' }}
+          NEXT: ${{ inputs.next || 'koth_viaduct' }}
+          BOTS: ${{ inputs.bots || '16' }}
+          SPEED: ${{ inputs.speed || '3' }}
+          ROUND: ${{ inputs.round && '1' || '0' }}
+        run: sudo --preserve-env=GITHUB_ACTIONS,GITHUB_STEP_SUMMARY bash tools/live-test.sh "$MAP" "$NEXT" "$BOTS" "$RUNNER_TEMP/log" "$SPEED" "$ROUND"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: server-log-${{ inputs.round && 'round' || 'checks' }}
+          path: ${{ runner.temp }}/log
+          retention-days: 30

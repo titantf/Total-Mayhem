@@ -1,13 +1,14 @@
-# Build every push and pull request; each push to master publishes a release and moves the
-# stable channel that game servers may follow (titantf/titan#60). The steps live in
+# Check and build every push and pull request. A push to master is also loaded and checked on a real TF2 server; when that
+# is green it becomes a release and moves the stable channel that game servers may follow. To let bots play a whole round
+# too, run live-test.yml by hand. The build steps live in
 # titantf/.github .github/workflows/sourcemod-plugin.yml. Rollback: set the repository variable
 # PLUGINS_STABLE_HOLD=true, then run this workflow by hand with `promote: <older tag>`.
-# One server only: `sudo plugin-pull-rollback <instance>` (titantf/titan game/server/PLUGIN-UPDATES.md).
 name: Build
 
 on:
   push:
     branches: [master]
+    paths-ignore: ["**.md", LICENSE, .github/FUNDING.yml]
   pull_request:
   workflow_dispatch:
     inputs:
@@ -20,12 +21,30 @@ permissions:
   contents: read
 
 jobs:
+  files:
+    name: Check settings, commands and texts
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: python3 tools/check.py
+
+  test:
+    needs: files
+    if: github.event_name != 'pull_request' && !inputs.promote
+    uses: ./.github/workflows/live-test.yml
+
   plugin:
-    uses: titantf/.github/.github/workflows/sourcemod-plugin.yml@d7d75dc3dad77dfa7601a9091d06d46ae985115b # main
+    needs: [files, test]
+    # Without a test only for a pull request and a promote, which release nothing new
+    if: ${{ !cancelled() && needs.files.result == 'success' && (needs.test.result == 'success' || needs.test.result == 'skipped') }}
+    uses: titantf/.github/.github/workflows/sourcemod-plugin.yml@97a65f4506e4530a81f53ea6bc5b98afc51ccc1a # main
     permissions:
       contents: write
       id-token: write
       attestations: write
     with:
-      version: "1.0"
+      version: "2.0"
       promote: ${{ inputs.promote }}
