@@ -88,11 +88,15 @@ Where the default is `-1`: -1 is the factor, 1 (or 0) is as in the game, and any
 - **Top speed.** The game lets nobody run faster than 520 units per second. Only a Scout gets there.
 - **Grenades and arrows** keep their speed. Faster grenades would fly over everybody, and arrows are at the game's own limit.
 - **The speed boost never runs out.** When something takes it away, the player has it again a moment later.
+- **Rapid weapons.** The game fires a weapon at most once per server tick, about 66 times a second. A minigun goes from 10 to 20 shots a second with the factor 2 and can gain nothing more above about 6.
+- **Number of projectiles.** Every rocket, grenade and stickybomb takes one of the 2048 places the game has for everything on a map, and the server stops when they run out. With the factor 2 a server full of Demomen stays below that. Before you go much higher, set `sm_totalmayhem_stickies` to a number of its own.
 - **Cheaters.** Some anti-cheats count shots per second. Give them room for twice the fire rate.
 
 ## Build it yourself
 
 Compile `scripting/totalmayhem.sp` with `spcomp` from SourceMod 1.12. Every push to `master` is built by GitHub Actions, then loaded and checked on a real TF2 server with every class ([`tools/live-test.sh`](tools/live-test.sh)). When that passes, it is published as a release.
+
+The boosts themselves are in `scripting/include/mayhem_boosts.inc`. [Sudden Death](https://github.com/titantf/Sudden-Death) uses the same file.
 
 ## Credits
 

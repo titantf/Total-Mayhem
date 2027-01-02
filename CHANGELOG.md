@@ -10,6 +10,8 @@
 - All nine classes have twice their health. The Soldier had 1 too much before.
 - Works when it is loaded in the middle of a map, and gives everything back when it is unloaded.
 - The compiled plugin is no longer in the repo. Download it from the releases.
+- The boosts are in one file, `scripting/include/mayhem_boosts.inc`, which Sudden Death uses too.
+- The README says what a very high factor does to rapid weapons and to the number of projectiles.
 - A licence: GPLv3.
 
 ## 1.0
