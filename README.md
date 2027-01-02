@@ -1,3 +1,5 @@
+<p align="center"><a href="https://titan.tf"><img src=".github/banner.webp" alt="Total Mayhem: a RED team runs out of the explosions on Badwater Basin" width="100%" /></a></p>
+
 # Total Mayhem
 
 Everything in Team Fortress 2 twice as fast, twice as much and twice as healthy, with the same damage. A plugin from [titan.tf](https://titan.tf).
@@ -96,7 +98,7 @@ Compile `scripting/totalmayhem.sp` with `spcomp` from SourceMod 1.12. Every push
 
 - **Total Mayhem** by myst for [titan.tf](https://titan.tf).
 - [TF2 Attributes](https://github.com/FlaminSarge/tf2attributes) by FlaminSarge and its contributors, which the plugin needs. Its include file is in this repo so that it builds.
-- Team Fortress 2 belongs to Valve. None of its files are in this repo.
+- Team Fortress 2 belongs to Valve. The banner is made from the game's own models and the map Badwater Basin. None of its files are in this repo.
 - Everybody who helped is in [CONTRIBUTORS.md](CONTRIBUTORS.md).
 
 ## Licence
